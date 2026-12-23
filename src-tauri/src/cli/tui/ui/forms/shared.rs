@@ -1,4 +1,5 @@
 use super::super::*;
+use crate::app_config::AppType;
 use std::collections::BTreeSet;
 
 pub(crate) fn focus_block_style(active: bool, theme: &super::theme::Theme) -> Style {
@@ -15,6 +16,7 @@ pub(crate) fn add_form_key_items(
     focus: FormFocus,
     editing: bool,
     selected_field: Option<ProviderAddField>,
+    app_type: Option<&AppType>,
 ) -> Vec<(&'static str, &'static str)> {
     if editing && matches!(focus, FormFocus::Fields) {
         return vec![
@@ -89,6 +91,13 @@ pub(crate) fn add_form_key_items(
                     )
                 ) {
                     keys.push(("f", texts::tui_key_fetch_model()));
+                }
+                if matches!(selected_field, Some(ProviderAddField::OpenClawModels))
+                    && matches!(app_type, Some(AppType::Pi))
+                {
+                    // Field-specific fetch must survive narrow key-bar clipping,
+                    // matching Claude's Space "fetch model" chip.
+                    keys.insert(0, ("Space", texts::tui_key_fetch_model()));
                 }
             }
         }

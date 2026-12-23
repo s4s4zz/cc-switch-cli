@@ -331,11 +331,14 @@ impl App {
             {
                 Some(self.handle_provider_model_fetch(selected))
             }
-            KeyCode::Char('f') if selected == ProviderAddField::OpenClawModels => {
-                let is_pi = self.form.as_ref().is_some_and(|form| {
-                    matches!(form, FormState::ProviderAdd(provider) if provider.app_type == AppType::Pi)
-                });
-                is_pi.then(|| self.handle_provider_model_fetch(selected))
+            KeyCode::Char('f') | KeyCode::Char(' ')
+                if selected == ProviderAddField::OpenClawModels
+                    && matches!(
+                        self.form.as_ref(),
+                        Some(FormState::ProviderAdd(provider)) if provider.app_type == AppType::Pi
+                    ) =>
+            {
+                Some(self.handle_provider_model_fetch(selected))
             }
             KeyCode::Char('f')
                 if matches!(

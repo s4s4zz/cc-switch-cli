@@ -5417,31 +5417,77 @@ mod tests {
             .expect("Pi models field");
         app.form = Some(FormState::ProviderAdd(form));
 
-        let action = app.on_key(key(KeyCode::Char('f')), &data());
-        let Action::ProviderModelFetch {
-            base_url,
-            api_key,
-            api_protocol,
-            request_headers,
-            field,
-            ..
-        } = action
-        else {
-            panic!("expected Pi model fetch action");
-        };
-        assert_eq!(base_url, "https://pi.example.test/v1");
-        assert_eq!(api_key, None, "Anthropic auth is carried by x-api-key");
-        assert_eq!(api_protocol.as_deref(), Some("anthropic-messages"));
-        assert_eq!(field, ProviderAddField::OpenClawModels);
-        let headers = request_headers.expect("native request headers");
-        assert_eq!(
-            headers.get("X-Custom").map(String::as_str),
-            Some("custom-value")
-        );
-        assert_eq!(
-            headers.get("x-api-key").map(String::as_str),
-            Some("pi-secret")
-        );
+        for code in [KeyCode::Char(' '), KeyCode::Char('f')] {
+            let action = app.on_key(key(code), &data());
+            let Action::ProviderModelFetch {
+                base_url,
+                api_key,
+                api_protocol,
+                request_headers,
+                field,
+                ..
+            } = action
+            else {
+                panic!("expected Pi model fetch action for {code:?}");
+            };
+            assert_eq!(base_url, "https://pi.example.test/v1");
+            assert_eq!(api_key, None, "Anthropic auth is carried by x-api-key");
+            assert_eq!(api_protocol.as_deref(), Some("anthropic-messages"));
+            assert_eq!(field, ProviderAddField::OpenClawModels);
+            let headers = request_headers.expect("native request headers");
+            assert_eq!(
+                headers.get("X-Custom").map(String::as_str),
+                Some("custom-value")
+            );
+            assert_eq!(
+                headers.get("x-api-key").map(String::as_str),
+                Some("pi-secret")
+            );
+        }
+    }
+
+    #[test]
+    fn provider_pi_models_enter_still_opens_models_editor() {
+        let mut app = App::new(Some(AppType::Pi));
+        app.route = Route::Providers;
+        app.focus = Focus::Content;
+        let mut form = ProviderAddFormState::new(AppType::Pi);
+        form.focus = FormFocus::Fields;
+        form.field_idx = form
+            .fields()
+            .iter()
+            .position(|field| *field == ProviderAddField::OpenClawModels)
+            .expect("Pi models field");
+        app.form = Some(FormState::ProviderAdd(form));
+
+        let action = app.on_key(key(KeyCode::Enter), &data());
+        assert!(matches!(action, Action::None));
+        assert!(matches!(
+            app.editor.as_ref().map(|e| (&e.kind, &e.submit)),
+            Some((
+                EditorKind::Json,
+                EditorSubmit::ProviderFormApplyOpenClawModels
+            ))
+        ));
+    }
+
+    #[test]
+    fn provider_openclaw_models_space_does_not_fetch() {
+        let mut app = App::new(Some(AppType::OpenClaw));
+        app.route = Route::Providers;
+        app.focus = Focus::Content;
+        let mut form = ProviderAddFormState::new(AppType::OpenClaw);
+        form.focus = FormFocus::Fields;
+        form.field_idx = form
+            .fields()
+            .iter()
+            .position(|field| *field == ProviderAddField::OpenClawModels)
+            .expect("OpenClaw models field");
+        app.form = Some(FormState::ProviderAdd(form));
+
+        let action = app.on_key(key(KeyCode::Char(' ')), &data());
+        assert!(matches!(action, Action::None));
+        assert!(app.editor.is_none());
     }
 
     #[test]

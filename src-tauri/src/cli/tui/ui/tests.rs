@@ -12775,8 +12775,12 @@ fn workspace_daily_memory_route_render_shows_search_results_when_query_is_active
 
 #[test]
 fn provider_form_model_field_hints_enter_edit_and_f_fetch() {
-    let keys =
-        super::add_form_key_items(FormFocus::Fields, false, Some(ProviderAddField::CodexModel));
+    let keys = super::add_form_key_items(
+        FormFocus::Fields,
+        false,
+        Some(ProviderAddField::CodexModel),
+        None,
+    );
     let enter_label = keys
         .iter()
         .find(|(key, _label)| *key == "Enter")
@@ -12791,10 +12795,67 @@ fn provider_form_model_field_hints_enter_edit_and_f_fetch() {
 }
 
 #[test]
+fn pi_models_field_key_bar_advertises_space_fetch() {
+    let keys = super::add_form_key_items(
+        FormFocus::Fields,
+        false,
+        Some(ProviderAddField::OpenClawModels),
+        Some(&AppType::Pi),
+    );
+    assert_eq!(
+        keys.iter()
+            .find(|(key, _label)| *key == "Space")
+            .map(|(_key, label)| *label),
+        Some(texts::tui_key_fetch_model())
+    );
+    assert!(keys.iter().all(|(key, _label)| *key != "f"));
+
+    let openclaw_keys = super::add_form_key_items(
+        FormFocus::Fields,
+        false,
+        Some(ProviderAddField::OpenClawModels),
+        Some(&AppType::OpenClaw),
+    );
+    assert!(openclaw_keys.iter().all(|(key, _label)| *key != "Space"));
+}
+
+#[test]
+fn pi_models_field_keeps_space_fetch_visible_when_narrow() {
+    let _lock = lock_env();
+    let _language = use_test_language(Language::English);
+    let mut app = App::new(Some(AppType::Pi));
+    app.route = Route::Providers;
+    app.focus = Focus::Content;
+    let mut form = crate::cli::tui::form::ProviderAddFormState::new(AppType::Pi);
+    form.focus = FormFocus::Fields;
+    form.field_idx = form
+        .fields()
+        .iter()
+        .position(|field| *field == ProviderAddField::OpenClawModels)
+        .expect("Pi models field");
+    app.form = Some(FormState::ProviderAdd(form));
+
+    let rendered = all_text(&render_with_size(
+        &app,
+        &minimal_data(&app.app_type),
+        72,
+        24,
+    ));
+    assert!(
+        rendered.contains("Space fetch model") || rendered.contains("Space=fetch model"),
+        "{rendered}"
+    );
+}
+
+#[test]
 fn provider_template_field_key_bar_advertises_select() {
     let _lang = use_test_language(Language::English);
-    let keys =
-        super::add_form_key_items(FormFocus::Fields, false, Some(ProviderAddField::Template));
+    let keys = super::add_form_key_items(
+        FormFocus::Fields,
+        false,
+        Some(ProviderAddField::Template),
+        None,
+    );
     assert_eq!(
         keys.iter()
             .find(|(key, _label)| *key == "Enter")
@@ -12810,7 +12871,7 @@ fn provider_base_url_key_bar_advertises_full_url_shortcut() {
         ProviderAddField::ClaudeBaseUrl,
         ProviderAddField::CodexBaseUrl,
     ] {
-        let keys = super::add_form_key_items(FormFocus::Fields, false, Some(field));
+        let keys = super::add_form_key_items(FormFocus::Fields, false, Some(field), None);
         assert_eq!(
             keys.iter()
                 .find(|(key, _label)| *key == "f")
@@ -12823,6 +12884,7 @@ fn provider_base_url_key_bar_advertises_full_url_shortcut() {
         FormFocus::Fields,
         true,
         Some(ProviderAddField::ClaudeBaseUrl),
+        None,
     );
     assert!(editing.iter().all(|(key, _label)| *key != "f"));
 }
@@ -12862,6 +12924,7 @@ fn form_toggle_key_bars_show_enter_without_space() {
             FormFocus::Fields,
             false,
             Some(ProviderAddField::IncludeCommonConfig),
+            None,
         ),
         super::quick_config_form_key_items(),
         super::usage_query_form_key_items(
@@ -15021,6 +15084,7 @@ fn claude_fallback_one_m_uses_standard_toggle_row_and_key_hint() {
         FormFocus::Fields,
         false,
         Some(ProviderAddField::ClaudeFallbackOneM),
+        None,
     );
     assert!(keys.contains(&("Enter", texts::tui_key_toggle())));
     assert_eq!(value, format!("[{}]", texts::tui_marker_active()));

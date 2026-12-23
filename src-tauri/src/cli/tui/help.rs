@@ -922,11 +922,18 @@ fn provider_field_help(app_type: AppType, field: ProviderAddField) -> HelpConten
                 "Controls whether requests include the default User-Agent. Some providers use it to identify the client.",
             ),
         ),
+        ProviderAddField::OpenClawModels if matches!(app_type, AppType::Pi) => HelpContent::new(
+            texts::tui_label_openclaw_models(),
+            help_lines(
+                "配置 Pi 供应商的模型列表。按 Enter 编辑列表；按 Space 从 API 自动获取模型。",
+                "Configures the Pi provider model list. Press Enter to edit, or Space to auto-fetch models from the API.",
+            ),
+        ),
         ProviderAddField::OpenClawModels => HelpContent::new(
             texts::tui_label_openclaw_models(),
             help_lines(
-                "编辑 OpenClaw/Pi 模型列表。Pi 表单中可按 f 从原生端点拉取模型。",
-                "Edits OpenClaw/Pi model entries. In a Pi form, press f to fetch from the native endpoint.",
+                "编辑 OpenClaw 模型列表。",
+                "Edits OpenClaw model entries.",
             ),
         ),
         ProviderAddField::OpenCodeModelContextLimit => HelpContent::new(
